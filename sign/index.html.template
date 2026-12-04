@@ -40,8 +40,8 @@
 <script type="importmap">
 {
   "imports": {
-    "@concordium/wallet-connectors": "https://esm.sh/@concordium/wallet-connectors@0.10.0",
-    "@concordium/web-sdk": "https://esm.sh/@concordium/web-sdk@12.1.0"
+    "@concordium/wallet-connectors": "https://cdn.jsdelivr.net/npm/@concordium/wallet-connectors@0.10.0/+esm",
+    "@concordium/web-sdk": "https://cdn.jsdelivr.net/npm/@concordium/web-sdk@12.1.0/+esm"
   }
 }
 </script>
