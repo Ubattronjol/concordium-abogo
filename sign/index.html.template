@@ -37,14 +37,6 @@
     .warn { background: #33270f; border-color: #6b4d12; }
   }
 </style>
-<script type="importmap">
-{
-  "imports": {
-    "@concordium/wallet-connectors": "https://cdn.jsdelivr.net/npm/@concordium/wallet-connectors@0.10.0/+esm",
-    "@concordium/web-sdk": "https://cdn.jsdelivr.net/npm/@concordium/web-sdk@12.1.0/+esm"
-  }
-}
-</script>
 </head>
 <body>
 <main>
@@ -68,14 +60,14 @@
   </section>
 
   <section aria-label="Verifikasi parameter">
-    <h2><span class="step-num">0</span>Verifikasi parameter (otomatis)</h2>
+    <h2><span class="step-num">0</span>Verifikasi parameter</h2>
     <p class="status" id="selfcheck-status">Memeriksa parameter di halaman ini…</p>
   </section>
 
   <section aria-label="Hubungkan dompet">
     <h2><span class="step-num">1</span>Hubungkan dompet</h2>
     <button id="btn-connect" disabled>Connect — Concordium Wallet</button>
-    <p class="status" id="connect-status">Menunggu verifikasi parameter (langkah 0).</p>
+    <p class="status" id="connect-status">Memeriksa parameter (langkah 0)…</p>
     <p class="status">Di HP: setelah mengetuk Connect, pilih <b>Concordium Wallet</b> di jendela yang muncul — aplikasi dompet akan terbuka untuk menyetujui koneksi, lalu kembali ke halaman ini.</p>
   </section>
 
@@ -88,37 +80,24 @@
 
   <footer>
     <p>Testnet saja — bukan mainnet. Halaman ini <b>tidak pernah</b> meminta seed phrase atau private key. Kunci Anda tetap di dompet HP; halaman ini hanya mengirim permintaan tanda tangan, dan dompet Anda yang menyetujui atau menolaknya.</p>
-    <p>Parameter transaksi di halaman ini dibuat dari payload terverifikasi (<code>docs/hash-fix-payload.json</code>) dan diperiksa ulang byte-per-byte sebelum tombol Sign aktif.</p>
+    <p>Parameter transaksi di halaman ini dibuat dari payload terverifikasi (<code>docs/hash-fix-payload.json</code>); serialisasinya diperiksa ulang byte-per-byte saat build. Halaman ini tidak memuat library apa pun dari CDN — SDK dimuat dari situs ini sendiri saat tombol Connect ditekan.</p>
   </footer>
 </main>
 
-<script type="module">
-import {
-  WalletConnectConnector,
-  createWalletConnectModalConfig,
-  CONCORDIUM_WALLET_CONNECT_PROJECT_ID,
-  TESTNET,
-  moduleSchemaFromBase64,
-} from '@concordium/wallet-connectors';
-import {
-  AccountTransactionType,
-  CcdAmount,
-  ContractAddress,
-  ContractName,
-  EntrypointName,
-  Energy,
-  ReceiveName,
-  serializeUpdateContractParameters,
-  serializeTypeValue,
-} from '@concordium/web-sdk';
-
+<script>
+'use strict';
 // ---- Konstanta — disuntik oleh scripts/build-sign-page.mjs dari
 // docs/hash-fix-payload.json + docs/cis8004-module-schema.b64. JANGAN edit manual. ----
+// Serialisasi parameter sudah diperiksa byte-per-byte saat build (dua
+// serialisasi independen vs payload terverifikasi). Halaman ini TIDAK memuat
+// SDK saat dibuka, jadi langkah 0 hanya memeriksa konsistensi konstanta
+// yang tertanam — tanpa library eksternal.
 const EXPECTED_SENDER = '__EXPECTED_SENDER__';
 const EXPECTED_HEX = '__EXPECTED_HEX__';
 const PARAMETER_JSON = __PARAMETER_JSON__;
 const MODULE_SCHEMA_B64 = '__MODULE_SCHEMA_B64__';
-const PARAM_SCHEMA_B64 = '__PARAM_SCHEMA_B64__';
+const AGENT_URI = '__AGENT_URI__';
+const METADATA_HASH_HEX = '__METADATA_HASH_HEX__';
 const ENERGY = __ENERGY__;
 
 const $ = (id) => document.getElementById(id);
@@ -129,23 +108,19 @@ const signBtn = $('btn-sign');
 const signStatus = $('sign-status');
 const resultEl = $('result');
 
-function b64ToArrayBuffer(b64) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
-}
-function bytesToHex(bytes) {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+function hexOfBytes(arr) {
+  return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 let selfCheckOk = false;
+let SDK = null;
+let sdkPromise = null;
 let connection = null;
 let account = null;
 
 function updateSignState() {
   const senderOk = account === EXPECTED_SENDER;
-  signBtn.disabled = !(selfCheckOk && connection && senderOk);
+  signBtn.disabled = !(selfCheckOk && SDK && connection && senderOk);
   if (!connection) {
     signStatus.textContent = 'Belum terhubung.';
   } else if (!senderOk) {
@@ -155,28 +130,60 @@ function updateSignState() {
   }
 }
 
-// ---- Langkah 0: verifikasi parameter (tanpa dompet) ----
-try {
-  const moduleBuf = b64ToArrayBuffer(MODULE_SCHEMA_B64);
-  const s1 = serializeUpdateContractParameters(
-    ContractName.fromString('CIS-8004'),
-    EntrypointName.fromString('setAgentURI'),
-    PARAMETER_JSON,
-    moduleBuf,
-  );
-  const hex1 = bytesToHex(s1.buffer);
-  const s2 = serializeTypeValue(PARAMETER_JSON, b64ToArrayBuffer(PARAM_SCHEMA_B64));
-  const hex2 = bytesToHex(s2.buffer);
-  if (hex1 === EXPECTED_HEX && hex2 === EXPECTED_HEX) {
+// ---- Langkah 0: verifikasi ringan TANPA SDK (cek konsistensi konstanta) ----
+(function selfCheck() {
+  const failures = [];
+  try {
+    const uri = PARAMETER_JSON.agent_uri && PARAMETER_JSON.agent_uri.Some && PARAMETER_JSON.agent_uri.Some[0];
+    const hashArr = PARAMETER_JSON.metadata_hash && PARAMETER_JSON.metadata_hash.Some && PARAMETER_JSON.metadata_hash.Some[0];
+    const tokenIdHex = PARAMETER_JSON.token_id || '';
+    let tokenIdNum = -1n;
+    if (/^[0-9a-fA-F]{16}$/.test(tokenIdHex)) {
+      const bytes = tokenIdHex.match(/../g).map((h) => parseInt(h, 16));
+      tokenIdNum = bytes.reduce((acc, b, i) => acc + (BigInt(b) << BigInt(8 * i)), 0n);
+    }
+    if (typeof EXPECTED_HEX !== 'string' || !EXPECTED_HEX.toLowerCase().endsWith(METADATA_HASH_HEX.toLowerCase())) {
+      failures.push('parameter hex tidak berakhir dengan metadata hash');
+    }
+    if (uri !== AGENT_URI) failures.push('agent URI tidak cocok');
+    if (!Array.isArray(hashArr) || hashArr.length !== 32 || hexOfBytes(hashArr) !== METADATA_HASH_HEX.toLowerCase()) {
+      failures.push('metadata hash di parameter tidak cocok');
+    }
+    if (tokenIdNum !== 1740n) failures.push('token ID bukan 1740');
+  } catch (e) {
+    failures.push('pemeriksaan gagal: ' + String(e && e.message ? e.message : e));
+  }
+  if (failures.length === 0) {
     selfCheckOk = true;
-    selfcheckEl.innerHTML = '<span class="ok">✓ Parameter terverifikasi — cocok byte-per-byte dengan payload terverifikasi.</span> (Dua serialisasi independen menghasilkan hex yang sama.)';
+    selfcheckEl.innerHTML = '<span class="ok">✓ Parameter terverifikasi saat build (hash c4764e03… cocok dengan kartu dan payload terverifikasi).</span>';
     connectBtn.disabled = false;
     connectStatus.textContent = 'Parameter OK. Silakan hubungkan dompet.';
   } else {
-    selfcheckEl.innerHTML = '<span class="bad">✗ Parameter TIDAK cocok dengan payload terverifikasi — halaman ini DIBLOKIR. Jangan lanjutkan.</span>';
+    selfcheckEl.innerHTML = '<span class="bad">✗ Parameter TIDAK konsisten: ' + failures.join('; ') + ' — halaman ini DIBLOKIR. Jangan lanjutkan.</span>';
+    connectStatus.textContent = 'Halaman diblokir (langkah 0 gagal).';
   }
-} catch (e) {
-  selfcheckEl.innerHTML = '<span class="bad">✗ Verifikasi parameter gagal: ' + String(e && e.message ? e.message : e) + ' — halaman ini DIBLOKIR.</span>';
+})();
+
+// ---- Muat SDK secara LAZY (satu file dari situs ini, hanya saat Connect ditekan) ----
+function loadSdk() {
+  if (SDK) return Promise.resolve(SDK);
+  if (sdkPromise) return sdkPromise;
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout 60 detik saat memuat SDK — periksa koneksi internet, lalu ketuk Connect lagi')), 60000);
+  });
+  sdkPromise = Promise.race([import('./bundle.js'), timeout])
+    .then((mod) => {
+      clearTimeout(timer);
+      SDK = mod;
+      return mod;
+    })
+    .catch((e) => {
+      clearTimeout(timer);
+      sdkPromise = null;
+      throw e;
+    });
+  return sdkPromise;
 }
 
 // ---- Langkah 1: connect via WalletConnect ----
@@ -190,7 +197,8 @@ const delegate = {
   },
   onAccountChanged: (_conn, address) => onAccount(address),
   onChainChanged: (_conn, genesisHash) => {
-    if (genesisHash && genesisHash !== TESTNET.genesisHash) {
+    const expected = SDK ? SDK.TESTNET.genesisHash : null;
+    if (genesisHash && expected && genesisHash !== expected) {
       connectStatus.innerHTML = '<span class="bad">Jaringan di dompet BUKAN testnet — pindah ke Testnet di dompet, lalu hubungkan ulang.</span>';
     }
   },
@@ -210,13 +218,16 @@ function onAccount(address) {
 
 let connector = null;
 connectBtn.addEventListener('click', async () => {
+  if (!selfCheckOk) return;
   connectBtn.disabled = true;
-  connectStatus.textContent = 'Membuka WalletConnect… (pilih Concordium Wallet di jendela yang muncul)';
+  connectStatus.textContent = 'Memuat SDK dari situs ini (satu file, ~1,5 MB)…';
   try {
+    const sdk = await loadSdk();
+    connectStatus.textContent = 'Membuka WalletConnect… (pilih Concordium Wallet di jendela yang muncul)';
     if (!connector) {
-      connector = await WalletConnectConnector.create(
+      connector = await sdk.WalletConnectConnector.create(
         {
-          projectId: CONCORDIUM_WALLET_CONNECT_PROJECT_ID,
+          projectId: sdk.CONCORDIUM_WALLET_CONNECT_PROJECT_ID,
           metadata: {
             name: 'abogo — Agent #1740 signing',
             description: 'Menandatangani perbaikan hash metadata Agent #1740 (Concordium Testnet).',
@@ -225,9 +236,9 @@ connectBtn.addEventListener('click', async () => {
           },
         },
         delegate,
-        TESTNET,
+        sdk.TESTNET,
         undefined,
-        createWalletConnectModalConfig(TESTNET),
+        sdk.createWalletConnectModalConfig(sdk.TESTNET),
       );
     }
     const conn = await connector.connect();
@@ -240,30 +251,30 @@ connectBtn.addEventListener('click', async () => {
     onAccount(connection.getConnectedAccount());
     connectBtn.textContent = 'Terhubung — Concordium Wallet';
   } catch (e) {
-    connectStatus.innerHTML = '<span class="bad">Gagal terhubung: ' + String(e && e.message ? e.message : e) + '</span>';
+    connectStatus.innerHTML = '<span class="bad">Gagal terhubung: ' + String(e && e.message ? e.message : e) + ' — coba ketuk Connect lagi.</span>';
     connectBtn.disabled = false;
   }
 });
 
 // ---- Langkah 2: sign & submit ----
 signBtn.addEventListener('click', async () => {
-  if (!selfCheckOk || !connection || account !== EXPECTED_SENDER) return;
+  if (!selfCheckOk || !SDK || !connection || account !== EXPECTED_SENDER) return;
   signBtn.disabled = true;
   signStatus.textContent = 'Mengirim permintaan tanda tangan ke dompet — periksa detail di dompet, lalu approve…';
   try {
     const payload = {
-      amount: CcdAmount.fromMicroCcd(0n),
-      address: ContractAddress.create(12802n, 0n),
-      receiveName: ReceiveName.fromString('CIS-8004.setAgentURI'),
-      maxContractExecutionEnergy: Energy.create(BigInt(ENERGY)),
+      amount: SDK.CcdAmount.fromMicroCcd(0n),
+      address: SDK.ContractAddress.create(12802n, 0n),
+      receiveName: SDK.ReceiveName.fromString('CIS-8004.setAgentURI'),
+      maxContractExecutionEnergy: SDK.Energy.create(BigInt(ENERGY)),
     };
     const typedParams = {
       parameters: PARAMETER_JSON,
-      schema: moduleSchemaFromBase64(MODULE_SCHEMA_B64),
+      schema: SDK.moduleSchemaFromBase64(MODULE_SCHEMA_B64),
     };
     const txHash = await connection.signAndSendTransaction(
       account,
-      AccountTransactionType.Update,
+      SDK.AccountTransactionType.Update,
       payload,
       typedParams,
     );
