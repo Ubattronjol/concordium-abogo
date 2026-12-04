@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>abogo — Tanda tangan setAgentURI · Agent #1740 (Testnet)</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; background: #f6f7f9; color: #1a1d21; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .sub { color: #5b6470; margin: 0 0 16px; }
+  section { background: #fff; border: 1px solid #e2e5ea; border-radius: 12px; padding: 16px; margin: 12px 0; }
+  dl { margin: 0; display: grid; grid-template-columns: 150px 1fr; gap: 6px 10px; font-size: .92rem; }
+  dt { color: #5b6470; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .82rem; overflow-wrap: anywhere; word-break: break-all; }
+  .hash { background: #f0f2f5; border: 1px solid #e2e5ea; border-radius: 8px; padding: 8px; display: block; }
+  button { display: block; width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; border: 0; border-radius: 10px; background: #0b6e4f; color: #fff; cursor: pointer; margin-top: 8px; }
+  button:disabled { background: #9aa3ad; cursor: not-allowed; }
+  button.secondary { background: #eef1f4; color: #1a1d21; }
+  .status { margin: 10px 0 0; font-size: .92rem; }
+  .ok { color: #0b6e4f; font-weight: 600; }
+  .bad { color: #b3261e; font-weight: 600; }
+  .warn { background: #fff4e0; border: 1px solid #f0c36d; border-radius: 8px; padding: 10px; font-size: .92rem; }
+  .step-num { display: inline-block; background: #0b6e4f; color: #fff; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; font-size: .85rem; margin-right: 6px; }
+  footer { color: #5b6470; font-size: .85rem; margin-top: 16px; }
+  #result a { color: #0b6e4f; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121417; color: #e8eaed; }
+    section { background: #1c1f23; border-color: #33383e; }
+    dt, .sub, footer { color: #9aa3ad; }
+    .hash { background: #26292e; border-color: #33383e; }
+    button.secondary { background: #26292e; color: #e8eaed; }
+    .warn { background: #33270f; border-color: #6b4d12; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "@concordium/wallet-connectors": "https://esm.sh/@concordium/wallet-connectors@0.10.0",
+    "@concordium/web-sdk": "https://esm.sh/@concordium/web-sdk@12.1.0"
+  }
+}
+</script>
+</head>
+<body>
+<main>
+  <h1>Perbaiki hash metadata — Agent #1740</h1>
+  <p class="sub">Concordium <b>TESTNET</b> · kontrak <code>&lt;12802, 0&gt;</code> · <code>CIS-8004.setAgentURI</code> · satu transaksi, tanpa biaya selain fee jaringan (±0,005 CCD).</p>
+
+  <section aria-label="Ringkasan transaksi">
+    <h2>Transaksi yang akan ditandatangani</h2>
+    <dl>
+      <dt>Jaringan</dt><dd>Concordium Testnet</dd>
+      <dt>Kontrak</dt><dd><code>&lt;12802, 0&gt;</code> — CIS-8004 Agent Registry</dd>
+      <dt>Entrypoint</dt><dd><code>CIS-8004.setAgentURI</code></dd>
+      <dt>Token ID</dt><dd>1740</dd>
+      <dt>Agent URI</dt><dd><code>__AGENT_URI__</code></dd>
+      <dt>Metadata hash</dt><dd><code class="hash">__METADATA_HASH_HEX__</code></dd>
+      <dt>Jumlah CCD</dt><dd>0 CCD (tidak ada transfer dana)</dd>
+      <dt>Energi maks</dt><dd>__ENERGY__</dd>
+      <dt>Pengirim (harus)</dt><dd><code>__EXPECTED_SENDER__</code></dd>
+    </dl>
+    <p class="warn">Periksa hash di atas <b>sebelum</b> approve di dompet. Hash di dompet harus persis sama. Bila berbeda — <b>TOLAK</b>, jangan approve.</p>
+  </section>
+
+  <section aria-label="Verifikasi parameter">
+    <h2><span class="step-num">0</span>Verifikasi parameter (otomatis)</h2>
+    <p class="status" id="selfcheck-status">Memeriksa parameter di halaman ini…</p>
+  </section>
+
+  <section aria-label="Hubungkan dompet">
+    <h2><span class="step-num">1</span>Hubungkan dompet</h2>
+    <button id="btn-connect" disabled>Connect — Concordium Wallet</button>
+    <p class="status" id="connect-status">Menunggu verifikasi parameter (langkah 0).</p>
+    <p class="status">Di HP: setelah mengetuk Connect, pilih <b>Concordium Wallet</b> di jendela yang muncul — aplikasi dompet akan terbuka untuk menyetujui koneksi, lalu kembali ke halaman ini.</p>
+  </section>
+
+  <section aria-label="Tanda tangan dan kirim">
+    <h2><span class="step-num">2</span>Tanda tangan &amp; kirim</h2>
+    <button id="btn-sign" disabled>Sign &amp; Submit</button>
+    <p class="status" id="sign-status">Belum terhubung.</p>
+    <div id="result"></div>
+  </section>
+
+  <footer>
+    <p>Testnet saja — bukan mainnet. Halaman ini <b>tidak pernah</b> meminta seed phrase atau private key. Kunci Anda tetap di dompet HP; halaman ini hanya mengirim permintaan tanda tangan, dan dompet Anda yang menyetujui atau menolaknya.</p>
+    <p>Parameter transaksi di halaman ini dibuat dari payload terverifikasi (<code>docs/hash-fix-payload.json</code>) dan diperiksa ulang byte-per-byte sebelum tombol Sign aktif.</p>
+  </footer>
+</main>
+
+<script type="module">
+import {
+  WalletConnectConnector,
+  createWalletConnectModalConfig,
+  CONCORDIUM_WALLET_CONNECT_PROJECT_ID,
+  TESTNET,
+  moduleSchemaFromBase64,
+} from '@concordium/wallet-connectors';
+import {
+  AccountTransactionType,
+  CcdAmount,
+  ContractAddress,
+  ContractName,
+  EntrypointName,
+  Energy,
+  ReceiveName,
+  serializeUpdateContractParameters,
+  serializeTypeValue,
+} from '@concordium/web-sdk';
+
+// ---- Konstanta — disuntik oleh scripts/build-sign-page.mjs dari
+// docs/hash-fix-payload.json + docs/cis8004-module-schema.b64. JANGAN edit manual. ----
+const EXPECTED_SENDER = '__EXPECTED_SENDER__';
+const EXPECTED_HEX = '__EXPECTED_HEX__';
+const PARAMETER_JSON = __PARAMETER_JSON__;
+const MODULE_SCHEMA_B64 = '__MODULE_SCHEMA_B64__';
+const PARAM_SCHEMA_B64 = '__PARAM_SCHEMA_B64__';
+const ENERGY = __ENERGY__;
+
+const $ = (id) => document.getElementById(id);
+const selfcheckEl = $('selfcheck-status');
+const connectBtn = $('btn-connect');
+const connectStatus = $('connect-status');
+const signBtn = $('btn-sign');
+const signStatus = $('sign-status');
+const resultEl = $('result');
+
+function b64ToArrayBuffer(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+function bytesToHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+let selfCheckOk = false;
+let connection = null;
+let account = null;
+
+function updateSignState() {
+  const senderOk = account === EXPECTED_SENDER;
+  signBtn.disabled = !(selfCheckOk && connection && senderOk);
+  if (!connection) {
+    signStatus.textContent = 'Belum terhubung.';
+  } else if (!senderOk) {
+    signStatus.textContent = 'Akun terhubung BUKAN akun owner yang diharapkan — tombol Sign dimatikan.';
+  } else {
+    signStatus.textContent = 'Siap. Akun owner terverifikasi — periksa sekali lagi tabel di atas, lalu ketuk Sign & Submit.';
+  }
+}
+
+// ---- Langkah 0: verifikasi parameter (tanpa dompet) ----
+try {
+  const moduleBuf = b64ToArrayBuffer(MODULE_SCHEMA_B64);
+  const s1 = serializeUpdateContractParameters(
+    ContractName.fromString('CIS-8004'),
+    EntrypointName.fromString('setAgentURI'),
+    PARAMETER_JSON,
+    moduleBuf,
+  );
+  const hex1 = bytesToHex(s1.buffer);
+  const s2 = serializeTypeValue(PARAMETER_JSON, b64ToArrayBuffer(PARAM_SCHEMA_B64));
+  const hex2 = bytesToHex(s2.buffer);
+  if (hex1 === EXPECTED_HEX && hex2 === EXPECTED_HEX) {
+    selfCheckOk = true;
+    selfcheckEl.innerHTML = '<span class="ok">✓ Parameter terverifikasi — cocok byte-per-byte dengan payload terverifikasi.</span> (Dua serialisasi independen menghasilkan hex yang sama.)';
+    connectBtn.disabled = false;
+    connectStatus.textContent = 'Parameter OK. Silakan hubungkan dompet.';
+  } else {
+    selfcheckEl.innerHTML = '<span class="bad">✗ Parameter TIDAK cocok dengan payload terverifikasi — halaman ini DIBLOKIR. Jangan lanjutkan.</span>';
+  }
+} catch (e) {
+  selfcheckEl.innerHTML = '<span class="bad">✗ Verifikasi parameter gagal: ' + String(e && e.message ? e.message : e) + ' — halaman ini DIBLOKIR.</span>';
+}
+
+// ---- Langkah 1: connect via WalletConnect ----
+const delegate = {
+  onConnected: (_conn, address) => onAccount(address),
+  onDisconnected: () => {
+    connection = null;
+    account = null;
+    connectStatus.textContent = 'Terputus. Ketuk Connect untuk menghubungkan lagi.';
+    updateSignState();
+  },
+  onAccountChanged: (_conn, address) => onAccount(address),
+  onChainChanged: (_conn, genesisHash) => {
+    if (genesisHash && genesisHash !== TESTNET.genesisHash) {
+      connectStatus.innerHTML = '<span class="bad">Jaringan di dompet BUKAN testnet — pindah ke Testnet di dompet, lalu hubungkan ulang.</span>';
+    }
+  },
+};
+
+function onAccount(address) {
+  account = address || null;
+  if (!account) {
+    connectStatus.textContent = 'Terhubung, tetapi tidak ada akun yang dilaporkan dompet.';
+  } else if (account === EXPECTED_SENDER) {
+    connectStatus.innerHTML = '<span class="ok">✓ Terhubung: ' + account + '</span> (akun owner — cocok)';
+  } else {
+    connectStatus.innerHTML = '<span class="bad">✗ Terhubung ke akun lain: ' + account + ' — yang diharapkan ' + EXPECTED_SENDER + '. Ganti akun di dompet ke akun owner, lalu hubungkan ulang.</span>';
+  }
+  updateSignState();
+}
+
+let connector = null;
+connectBtn.addEventListener('click', async () => {
+  connectBtn.disabled = true;
+  connectStatus.textContent = 'Membuka WalletConnect… (pilih Concordium Wallet di jendela yang muncul)';
+  try {
+    if (!connector) {
+      connector = await WalletConnectConnector.create(
+        {
+          projectId: CONCORDIUM_WALLET_CONNECT_PROJECT_ID,
+          metadata: {
+            name: 'abogo — Agent #1740 signing',
+            description: 'Menandatangani perbaikan hash metadata Agent #1740 (Concordium Testnet).',
+            url: 'https://ubattronjol.github.io/concordium-abogo/sign/',
+            icons: [],
+          },
+        },
+        delegate,
+        TESTNET,
+        undefined,
+        createWalletConnectModalConfig(TESTNET),
+      );
+    }
+    const conn = await connector.connect();
+    if (!conn) {
+      connectStatus.textContent = 'Koneksi dibatalkan. Ketuk Connect untuk mencoba lagi.';
+      connectBtn.disabled = false;
+      return;
+    }
+    connection = conn;
+    onAccount(connection.getConnectedAccount());
+    connectBtn.textContent = 'Terhubung — Concordium Wallet';
+  } catch (e) {
+    connectStatus.innerHTML = '<span class="bad">Gagal terhubung: ' + String(e && e.message ? e.message : e) + '</span>';
+    connectBtn.disabled = false;
+  }
+});
+
+// ---- Langkah 2: sign & submit ----
+signBtn.addEventListener('click', async () => {
+  if (!selfCheckOk || !connection || account !== EXPECTED_SENDER) return;
+  signBtn.disabled = true;
+  signStatus.textContent = 'Mengirim permintaan tanda tangan ke dompet — periksa detail di dompet, lalu approve…';
+  try {
+    const payload = {
+      amount: CcdAmount.fromMicroCcd(0n),
+      address: ContractAddress.create(12802n, 0n),
+      receiveName: ReceiveName.fromString('CIS-8004.setAgentURI'),
+      maxContractExecutionEnergy: Energy.create(BigInt(ENERGY)),
+    };
+    const typedParams = {
+      parameters: PARAMETER_JSON,
+      schema: moduleSchemaFromBase64(MODULE_SCHEMA_B64),
+    };
+    const txHash = await connection.signAndSendTransaction(
+      account,
+      AccountTransactionType.Update,
+      payload,
+      typedParams,
+    );
+    signStatus.innerHTML = '<span class="ok">✓ Terkirim.</span>';
+    resultEl.innerHTML =
+      '<p>Tx hash:<br><code class="hash">' + txHash + '</code></p>' +
+      '<p><a href="https://testnet.ccdscan.io/transactions/' + txHash + '" target="_blank" rel="noopener">Lihat di CCDScan Testnet ↗</a></p>' +
+      '<p>Setelah transaksi finalized, hash metadata di chain menjadi <code>c4764e03…</code> dan badge dinyatakan valid.</p>';
+  } catch (e) {
+    signStatus.innerHTML = '<span class="bad">Gagal / ditolak: ' + String(e && e.message ? e.message : e) + '</span>';
+    signBtn.disabled = false;
+  }
+});
+
+updateSignState();
+</script>
+</body>
+</html>
